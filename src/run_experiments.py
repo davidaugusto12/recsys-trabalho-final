@@ -267,14 +267,98 @@ def evaluate_regularized_svd(
 
     return summary_df
 
+def create_final_comparison(
+    baseline_summary: pd.DataFrame,
+    user_knn_summary: pd.DataFrame,
+    regularized_svd_summary: pd.DataFrame,
+) -> pd.DataFrame:
+    """Gera uma comparação entre o baseline e os melhores modelos."""
+    best_knn = user_knn_summary.loc[user_knn_summary["rmse_mean"].idxmin()]
+    best_svd = regularized_svd_summary.loc[
+        regularized_svd_summary["rmse_mean"].idxmin()
+    ]
+
+    comparison_df = pd.DataFrame(
+        [
+            {
+                "model": "Global Mean Baseline",
+                "configuration": "Média global",
+                "rmse_mean": baseline_summary.iloc[0]["rmse_mean"],
+                "rmse_std": baseline_summary.iloc[0]["rmse_std"],
+                "mae_mean": baseline_summary.iloc[0]["mae_mean"],
+                "mae_std": baseline_summary.iloc[0]["mae_std"],
+                "coverage_mean": baseline_summary.iloc[0]["coverage_mean"],
+            },
+            {
+                "model": "User-based KNN",
+                "configuration": f"k = {int(best_knn['n_neighbors'])}",
+                "rmse_mean": best_knn["rmse_mean"],
+                "rmse_std": best_knn["rmse_std"],
+                "mae_mean": best_knn["mae_mean"],
+                "mae_std": best_knn["mae_std"],
+                "coverage_mean": best_knn["coverage_mean"],
+            },
+            {
+                "model": "Regularized SVD",
+                "configuration": f"fatores = {int(best_svd['n_factors'])}",
+                "rmse_mean": best_svd["rmse_mean"],
+                "rmse_std": best_svd["rmse_std"],
+                "mae_mean": best_svd["mae_mean"],
+                "mae_std": best_svd["mae_std"],
+                "coverage_mean": best_svd["coverage_mean"],
+            },
+        ]
+    ).sort_values("rmse_mean")
+
+    comparison_path = TABLES_DIR / "final_model_comparison.csv"
+    comparison_df.to_csv(comparison_path, index=False, encoding="utf-8")
+
+    labels = (
+        comparison_df["model"]
+        + "\n("
+        + comparison_df["configuration"]
+        + ")"
+    )
+
+    plt.figure(figsize=(9, 5))
+    plt.bar(
+        labels,
+        comparison_df["rmse_mean"],
+        yerr=comparison_df["rmse_std"],
+        capsize=4,
+    )
+    plt.title("Comparação final dos modelos por RMSE")
+    plt.xlabel("Modelo")
+    plt.ylabel("RMSE médio")
+    plt.grid(axis="y", alpha=0.3)
+    plt.tight_layout()
+    plt.savefig(
+        FIGURES_DIR / "final_model_comparison_rmse.png",
+        dpi=300,
+    )
+    plt.close()
+
+    print("\n=== Comparação Final dos Modelos ===")
+    print(comparison_df.to_string(index=False))
+    print(f"\nTabela final salva em: {comparison_path}")
+
+    return comparison_df
+
+
 def main() -> None:
     """Executa todos os experimentos disponíveis no projeto."""
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
-    evaluate_global_mean_baseline()
-    evaluate_user_knn()
-    evaluate_regularized_svd()
+    baseline_summary = evaluate_global_mean_baseline()
+    user_knn_summary = evaluate_user_knn()
+    regularized_svd_summary = evaluate_regularized_svd()
+
+    create_final_comparison(
+        baseline_summary=baseline_summary,
+        user_knn_summary=user_knn_summary,
+        regularized_svd_summary=regularized_svd_summary,
+    )
 
 
 if __name__ == "__main__":
