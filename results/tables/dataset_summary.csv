@@ -1,0 +1,11 @@
+metric,value
+Total de avaliações,100000.0
+Total de usuários,943.0
+Total de itens,1682.0
+Nota mínima,1.0
+Nota máxima,5.0
+Nota média,3.5299
+Avaliações médias por usuário,106.04
+Avaliações médias por item,59.45
+Densidade da matriz usuário-item,6.3047
+Esparsidade da matriz usuário-item,93.6953
