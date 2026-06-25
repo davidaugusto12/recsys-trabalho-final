@@ -1,0 +1,4 @@
+model,metric,mean,std
+Global Mean Baseline,rmse,1.1255782065063082,0.01739103264050042
+Global Mean Baseline,mae,0.9447258399999999,0.014643496858083442
+Global Mean Baseline,coverage,1.0,0.0
