@@ -7,6 +7,7 @@ from src.baseline import GlobalMeanBaseline
 from src.data_loader import load_fold
 from src.metrics import evaluate_predictions
 from src.user_knn import UserKNN
+from src.regularized_svd import RegularizedSVD
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -170,6 +171,101 @@ def evaluate_user_knn(
 
     return summary_df
 
+def evaluate_regularized_svd(
+    factor_values: tuple[int, ...] = (10, 20, 40),
+    n_epochs: int = 30,
+    learning_rate: float = 0.01,
+    regularization: float = 0.05,
+) -> pd.DataFrame:
+    """Avalia o Regularized SVD para diferentes quantidades de fatores."""
+    results = []
+
+    for fold_number in range(1, 6):
+        train, test = load_fold(fold_number)
+
+        for n_factors in factor_values:
+            print(
+                f"Avaliando Regularized SVD | "
+                f"fold={fold_number} | fatores={n_factors}"
+            )
+
+            model = RegularizedSVD(
+                n_factors=n_factors,
+                n_epochs=n_epochs,
+                learning_rate=learning_rate,
+                regularization=regularization,
+            ).fit(train)
+
+            predictions = model.predict_dataframe(test)
+
+            metrics = evaluate_predictions(
+                y_true=test["rating"].to_numpy(),
+                y_pred=predictions,
+            )
+
+            results.append(
+                {
+                    "model": "Regularized SVD",
+                    "fold": fold_number,
+                    "n_factors": n_factors,
+                    "n_epochs": n_epochs,
+                    "learning_rate": learning_rate,
+                    "regularization": regularization,
+                    "train_ratings": len(train),
+                    "test_ratings": len(test),
+                    "training_rmse_final": model.training_rmse[-1],
+                    **metrics,
+                }
+            )
+
+    results_df = pd.DataFrame(results)
+
+    summary_df = build_summary(
+        results=results_df,
+        group_columns=["model", "n_factors"],
+        metric_columns=[
+            "rmse",
+            "mae",
+            "coverage",
+            "training_rmse_final",
+        ],
+    ).sort_values("n_factors")
+
+    results_df.to_csv(
+        TABLES_DIR / "regularized_svd_folds.csv",
+        index=False,
+        encoding="utf-8",
+    )
+
+    summary_df.to_csv(
+        TABLES_DIR / "regularized_svd_summary.csv",
+        index=False,
+        encoding="utf-8",
+    )
+
+    plt.figure(figsize=(8, 5))
+    plt.errorbar(
+        summary_df["n_factors"],
+        summary_df["rmse_mean"],
+        yerr=summary_df["rmse_std"],
+        marker="o",
+        capsize=4,
+    )
+    plt.title("Influência dos fatores latentes no RMSE do Regularized SVD")
+    plt.xlabel("Número de fatores latentes")
+    plt.ylabel("RMSE médio")
+    plt.grid(alpha=0.3)
+    plt.tight_layout()
+    plt.savefig(
+        FIGURES_DIR / "regularized_svd_hyperparameter_rmse.png",
+        dpi=300,
+    )
+    plt.close()
+
+    print("\n=== Regularized SVD ===")
+    print(summary_df.to_string(index=False))
+
+    return summary_df
 
 def main() -> None:
     """Executa todos os experimentos disponíveis no projeto."""
@@ -178,6 +274,7 @@ def main() -> None:
 
     evaluate_global_mean_baseline()
     evaluate_user_knn()
+    evaluate_regularized_svd()
 
 
 if __name__ == "__main__":
