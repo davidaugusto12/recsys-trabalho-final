@@ -1,0 +1,158 @@
+\documentclass[acmtog,nonacm]{acmart}
+\usepackage{float}
+\renewcommand{\keywordsname}{Palavras-chave}
+\renewcommand{\tablename}{Tabela}
+\renewcommand{\figurename}{Figura}
+\renewcommand{\refname}{Referências}
+
+\authorsaddresses{}
+
+\title{Comparação de Algoritmos de Filtragem Colaborativa Baseados em Memória e em Modelo no MovieLens 100k}
+
+\author{David Augusto Fernandes Filho}
+\affiliation{%
+  \institution{Universidade Federal Rural do Rio de Janeiro}
+  \department{Departamento de Ciência da Computação, Instituto Multidisciplinar}
+  \city{Nova Iguaçu}
+  \state{Rio de Janeiro}
+  \country{Brasil}
+}
+\email{davidaff@ufrrj.br}
+
+\renewcommand{\shortauthors}{Fernandes Filho}
+
+\begin{document}
+
+\begin{abstract}
+Sistemas de recomendação auxiliam usuários na identificação de itens relevantes em catálogos extensos, reduzindo a sobrecarga de informação. Este trabalho implementa e compara algoritmos de filtragem colaborativa para previsão de notas no dataset MovieLens 100k. Foram avaliados um baseline de média global, o algoritmo User-based KNN, baseado em memória, e o Regularized SVD, baseado em modelo. A avaliação utilizou as cinco divisões oficiais de treino e teste da base, considerando as métricas RMSE, MAE e coverage. Também foi realizada análise de sensibilidade dos hiperparâmetros: quantidade de vizinhos no KNN e número de fatores latentes no SVD. O Regularized SVD com 10 fatores latentes apresentou o melhor desempenho, com RMSE médio de 0,9255 e MAE médio de 0,7266, superando o User-based KNN com 40 vizinhos e o baseline de média global.
+\end{abstract}
+
+\keywords{sistemas de recomendação, filtragem colaborativa, User-based KNN, Regularized SVD, MovieLens}
+
+\maketitle
+
+\section{Introdução}
+
+O crescimento de plataformas digitais ampliou significativamente a quantidade de filmes, produtos, músicas e outros conteúdos disponíveis aos usuários. Embora essa variedade seja positiva, ela também pode dificultar a identificação de itens compatíveis com os interesses individuais de cada pessoa. Sistemas de recomendação surgem nesse contexto como ferramentas capazes de reduzir a sobrecarga de informação e auxiliar usuários na descoberta de itens potencialmente relevantes \cite{adomavicius2005,ricci2011}.
+
+Entre as abordagens mais utilizadas nesses sistemas está a filtragem colaborativa. Essa técnica utiliza o histórico de interações entre usuários e itens, como avaliações e notas atribuídas, para identificar padrões de preferência e estimar o interesse de um usuário por itens ainda não avaliados. Em problemas de previsão de notas, o objetivo é estimar o valor que um usuário provavelmente atribuiria a determinado item.
+
+Os métodos de filtragem colaborativa podem ser divididos em abordagens baseadas em memória e baseadas em modelo. Métodos baseados em memória calculam similaridades entre usuários ou itens para realizar previsões a partir de vizinhos com comportamentos semelhantes. Já os métodos baseados em modelo aprendem parâmetros a partir da matriz de avaliações, como fatores latentes e vieses de usuários e itens \cite{koren2009}.
+
+Este trabalho tem como objetivo implementar e comparar algoritmos de filtragem colaborativa para previsão de notas utilizando o dataset MovieLens 100k \cite{movielens100k}. Foram avaliados um baseline de média global, o algoritmo User-based KNN como abordagem baseada em memória e o Regularized SVD como abordagem baseada em modelo. Além da comparação entre os modelos, foram analisados hiperparâmetros relevantes para cada técnica, utilizando as cinco divisões oficiais de treino e teste da base.
+
+O restante do artigo está organizado da seguinte forma: a Seção 2 apresenta os experimentos realizados, incluindo a base de dados, a metodologia de avaliação, os algoritmos implementados e os resultados obtidos. Por fim, a Seção 3 apresenta as conclusões do trabalho.
+
+\section{Experimentos}
+Esta seção apresenta os experimentos realizados para comparar os algoritmos de filtragem colaborativa. Inicialmente, são descritas as características da base de dados e a metodologia de avaliação adotada. Em seguida, são detalhados os modelos implementados, os hiperparâmetros analisados e os resultados obtidos.
+
+\subsection{Base de Dados}
+Foi utilizado o dataset MovieLens 100k, disponibilizado pelo grupo GroupLens Research \cite{movielens100k}. A base contém 100.000 avaliações explícitas de filmes, realizadas por 943 usuários sobre 1.682 itens. As avaliações são expressas em uma escala de 1 a 5 estrelas.
+
+A matriz usuário-item formada a partir dessas interações apresenta densidade aproximada de 6,30\%, o que significa que apenas uma pequena parcela das possíveis avaliações está disponível. Consequentemente, a base apresenta esparsidade de aproximadamente 93,70\%, característica comum em sistemas de recomendação e que dificulta a previsão de notas para itens ainda não avaliados.
+
+Para a realização dos experimentos, foram utilizadas as cinco divisões oficiais disponibilizadas com o MovieLens 100k, identificadas como \texttt{u1} a \texttt{u5}. Cada divisão contém conjuntos separados de treinamento e teste, permitindo avaliar os modelos em diferentes subconjuntos da base e reduzir a dependência de uma única separação dos dados.
+
+\subsection{Metodologia de Avaliação}
+Os experimentos foram realizados utilizando as cinco divisões oficiais do MovieLens 100k. Para cada divisão, os modelos foram treinados com o arquivo de treinamento correspondente e avaliados sobre o arquivo de teste. Dessa forma, cada configuração foi analisada em cinco cenários distintos, reduzindo a influência de uma única separação entre treinamento e teste.
+
+A tarefa avaliada foi a previsão de notas. Para isso, foram utilizadas as métricas Root Mean Squared Error (RMSE) e Mean Absolute Error (MAE). O RMSE penaliza de forma mais intensa previsões muito distantes das avaliações reais, enquanto o MAE representa o erro absoluto médio das previsões realizadas. Em ambas as métricas, valores menores indicam melhor desempenho.
+
+Também foi utilizada a métrica coverage, que representa a proporção de itens do conjunto de teste para os quais o algoritmo conseguiu produzir uma previsão válida. Essa métrica foi incluída como complemento ao RMSE e ao MAE, pois permite verificar se o modelo consegue atender a maior parte das solicitações de previsão.
+
+Para cada algoritmo e configuração de hiperparâmetros, foram calculados RMSE, MAE e coverage em cada uma das cinco divisões. Em seguida, foram calculadas as médias das métricas para comparar as configurações avaliadas. Os desvios padrão também foram calculados durante os experimentos para verificar a estabilidade dos resultados entre as divisões. A escolha das melhores configurações foi baseada principalmente no menor RMSE médio, utilizando o MAE e o coverage como medidas complementares.
+
+\subsection{Algoritmos Implementados}
+Foram implementados três métodos para a tarefa de previsão de notas: um baseline de média global, um algoritmo User-based KNN e um Regularized SVD. Todos os modelos foram desenvolvidos em Python, sem o uso de bibliotecas prontas de sistemas de recomendação.
+
+O baseline de média global foi utilizado como referência inicial. Nesse método, a previsão para qualquer par usuário-item corresponde à média de todas as avaliações presentes no conjunto de treinamento. Embora seja uma estratégia simples, ela permite verificar se os algoritmos de filtragem colaborativa produzem ganhos reais em relação a uma previsão não personalizada.
+
+O User-based KNN representa a abordagem de filtragem colaborativa baseada em memória. Inicialmente, as avaliações de cada usuário foram centralizadas em relação à sua média individual. Em seguida, foi calculada a similaridade do cosseno entre os vetores de usuários. Para prever a avaliação de um usuário sobre determinado item, foram selecionados os usuários mais semelhantes que já haviam avaliado esse item. A previsão foi obtida por meio de uma média ponderada dos desvios das avaliações dos vizinhos, considerando os valores de similaridade. Quando não foi possível utilizar vizinhos válidos, o método utilizou como fallback a média de avaliações do próprio usuário ou, quando necessário, a média global.
+
+O Regularized SVD representa a abordagem baseada em modelo. O algoritmo modela cada avaliação como a combinação da média global, de vieses específicos de usuários e itens e da interação entre fatores latentes. Os parâmetros foram aprendidos por meio de Stochastic Gradient Descent (SGD), com regularização para reduzir o risco de sobreajuste. Esse tipo de abordagem permite representar características latentes de usuários e filmes, sendo amplamente utilizado em problemas de recomendação \cite{koren2009}.
+
+No Regularized SVD, foram utilizados 30 períodos de treinamento, taxa de aprendizado de 0,01 e parâmetro de regularização igual a 0,05. As previsões dos modelos foram limitadas ao intervalo de notas do dataset, entre 1 e 5.
+
+\subsection{Ajuste de Hiperparâmetros}
+Para o User-based KNN, foi realizada uma análise de sensibilidade sobre a quantidade de vizinhos mais semelhantes utilizada na previsão. Foram avaliados os valores de $k = 10$, $20$, $40$, $60$ e $80$. A configuração com $k = 40$ apresentou o menor RMSE médio entre os valores testados, sendo selecionada como a melhor configuração do algoritmo baseado em memória.
+
+No Regularized SVD, foi investigada a quantidade de fatores latentes utilizada para representar usuários e itens. Foram avaliadas configurações com 10, 20 e 40 fatores latentes, mantendo fixos os demais parâmetros de treinamento. A configuração com 10 fatores apresentou o melhor RMSE médio.
+
+O aumento da quantidade de fatores latentes reduziu o erro de treinamento do modelo SVD, porém não resultou em melhor desempenho no conjunto de teste. Esse comportamento indica que configurações mais complexas podem capturar detalhes específicos do treinamento sem necessariamente melhorar a capacidade de generalização do modelo.
+
+A seleção das configurações finais foi baseada no menor RMSE médio observado nas cinco divisões oficiais da base. Assim, os modelos escolhidos para a comparação final foram o User-based KNN com $k = 40$ e o Regularized SVD com 10 fatores latentes.
+
+\subsection{Resultados e Discussão}
+Os resultados do User-based KNN para os valores de $k$ avaliados são apresentados na Tabela~\ref{tab:knn}. O modelo apresentou melhora ao aumentar o número de vizinhos de 10 para 40. A configuração com $k = 40$ obteve o menor RMSE médio, igual a 0,9388, e também o menor MAE médio, igual a 0,7322. A partir desse ponto, o aumento do número de vizinhos não trouxe ganhos adicionais e resultou em uma pequena piora das métricas.
+
+\begin{table}[t]
+  \caption{Resultados do User-based KNN para diferentes valores de $k$.}
+  \label{tab:knn}
+  \centering
+  \scriptsize
+  \begin{tabular}{rrrr}
+    \toprule
+    $k$ & RMSE médio & MAE médio & Cobertura \tabularnewline
+    \midrule
+    10 & 0,9529 & 0,7424 & 1,0000 \tabularnewline
+    20 & 0,9408 & 0,7333 & 1,0000 \tabularnewline
+    40 & 0,9388 & 0,7322 & 1,0000 \tabularnewline
+    60 & 0,9398 & 0,7337 & 1,0000 \tabularnewline
+    80 & 0,9409 & 0,7349 & 1,0000 \tabularnewline
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A Tabela~\ref{tab:svd} apresenta os resultados obtidos pelo Regularized SVD. A configuração com 10 fatores latentes apresentou o melhor desempenho no conjunto de teste, com RMSE médio de 0,9255 e MAE médio de 0,7266. Embora o aumento para 20 e 40 fatores tenha reduzido o erro de treinamento, o desempenho de teste foi ligeiramente inferior. Esse resultado reforça a importância da regularização e da escolha adequada da complexidade do modelo.
+
+\begin{table}[t]
+  \caption{Resultados do Regularized SVD para diferentes números de fatores latentes.}
+  \label{tab:svd}
+  \centering
+  \scriptsize
+  \begin{tabular}{rrrr}
+    \toprule
+    Fatores & RMSE médio & MAE médio & Cobertura \tabularnewline
+    \midrule
+    10 & 0,9255 & 0,7266 & 1,0000 \tabularnewline
+    20 & 0,9288 & 0,7285 & 1,0000 \tabularnewline
+    40 & 0,9331 & 0,7321 & 1,0000 \tabularnewline
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A comparação final entre os melhores modelos de cada abordagem e o baseline é apresentada na Tabela~\ref{tab:final}. Os dois algoritmos de filtragem colaborativa superaram o baseline de média global em todas as métricas de erro. O Regularized SVD foi o melhor modelo avaliado, obtendo RMSE aproximadamente 17,8\% menor que o baseline e cerca de 1,4\% menor que o User-based KNN selecionado.
+
+\begin{table}[t]
+  \caption{Comparação final dos modelos avaliados.}
+  \label{tab:final}
+  \centering
+  \scriptsize
+  \begin{tabular}{lrrr}
+    \toprule
+    Modelo & RMSE & MAE & Cobertura \tabularnewline
+    \midrule
+    Média global & 1,1256 & 0,9447 & 1,0000 \tabularnewline
+    User-based KNN ($k = 40$) & 0,9388 & 0,7322 & 1,0000 \tabularnewline
+    Regularized SVD (10 fatores) & 0,9255 & 0,7266 & 1,0000 \tabularnewline
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A cobertura igual a 1,0 para todos os modelos indica que foi possível gerar previsões para todas as avaliações presentes nos conjuntos de teste. No caso do User-based KNN, a utilização de fallback para a média do usuário ou para a média global permitiu produzir previsões mesmo nas situações em que não havia vizinhos válidos suficientes.
+
+De forma geral, os resultados mostram que o Regularized SVD apresentou maior capacidade de generalização no MovieLens 100k. A representação por fatores latentes possibilitou capturar padrões de preferência que não são explicitamente observados apenas pela similaridade entre usuários, resultando em menor erro médio de previsão.
+
+\section{Conclusão}
+Este trabalho implementou e comparou abordagens de filtragem colaborativa baseadas em memória e em modelo para a tarefa de previsão de notas no dataset MovieLens 100k. Foram avaliados um baseline de média global, o User-based KNN e o Regularized SVD, utilizando as cinco divisões oficiais de treinamento e teste disponibilizadas pela base.
+
+Os resultados mostraram que os dois métodos de filtragem colaborativa superaram o baseline de média global. O User-based KNN obteve seu melhor resultado com $k = 40$, alcançando RMSE médio de 0,9388 e MAE médio de 0,7322. Já o Regularized SVD com 10 fatores latentes apresentou o melhor desempenho geral, com RMSE médio de 0,9255 e MAE médio de 0,7266.
+
+A análise dos hiperparâmetros mostrou que o aumento da complexidade dos modelos não garantiu melhoria nos resultados de teste. No KNN, valores de $k$ acima de 40 não trouxeram ganhos adicionais. No SVD, o aumento do número de fatores latentes reduziu o erro de treinamento, mas produziu resultados ligeiramente inferiores no conjunto de teste, indicando possível perda de capacidade de generalização.
+
+Dessa forma, o Regularized SVD foi o método mais adequado entre os modelos avaliados para a base utilizada. Como trabalhos futuros, poderiam ser investigadas abordagens com feedback implícito, métodos item-based, métricas de recomendação Top-N e outros datasets, permitindo analisar o desempenho dos algoritmos em diferentes cenários.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
